@@ -1,0 +1,657 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ─── Shared Hardened Helpers ───
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          'email_verified' in request.auth.token &&
+          request.auth.token.email_verified == true &&
+          'email' in request.auth.token &&
+          request.auth.token.email == 'ankitamandal2225@gmail.com'
+        )
+      );
+    }
+
+    function isTimestampValid(value) {
+      return value is timestamp && value <= request.time;
+    }
+
+    function optString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function optBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function optInt(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is int && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function optStringList(data, key, maxSize) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxSize &&
+        (data[key].size() == 0 || data[key][0] is string)
+      );
+    }
+
+    // ─── Validation Blueprints ───
+    function isValidUserAccount(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+        data.castivoId is string && data.castivoId.size() >= 4 && data.castivoId.size() <= 32 &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+        optString(data, 'email', 160) &&
+        optString(data, 'phone', 20) &&
+        data.role in ['TALENT', 'RECRUITER', 'TRAINER', 'ADMIN'] &&
+        data.preferredLanguage in ['EN', 'HI', 'BN'] &&
+        optString(data, 'state', 80) &&
+        optString(data, 'district', 80) &&
+        optString(data, 'city', 80) &&
+        data.onboardingComplete is bool &&
+        data.termsAccepted is bool &&
+        optBool(data, 'minorAccount') &&
+        optBool(data, 'guardianConsent') &&
+        (!( 'membershipTier' in data) || data.membershipTier in ['FREE', 'ARTIST_PREMIUM', 'RECRUITER_PREMIUM']) &&
+        (!( 'accountStatus' in data) || data.accountStatus in ['ACTIVE', 'SUSPENDED', 'DELETION_REQUESTED']) &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidArtistProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+        data.castivoId is string && data.castivoId.size() >= 4 && data.castivoId.size() <= 32 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        optString(data, 'headline', 160) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        optString(data, 'ageRange', 30) &&
+        optInt(data, 'heightCm', 0, 260) &&
+        optString(data, 'gender', 40) &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+        data.state is string && data.state.size() >= 1 && data.state.size() <= 80 &&
+        optStringList(data, 'languages', 10) &&
+        optInt(data, 'experienceYears', 0, 80) &&
+        optStringList(data, 'skills', 20) &&
+        optString(data, 'specialTalents', 300) &&
+        optString(data, 'availability', 60) &&
+        optString(data, 'preferredLocations', 160) &&
+        optString(data, 'previousProjects', 500) &&
+        optString(data, 'education', 300) &&
+        optString(data, 'bio', 600) &&
+        optString(data, 'introVideoLink', 300) &&
+        data.publicProfile is bool &&
+        optBool(data, 'hideSensitiveInfo') &&
+        optBool(data, 'verifiedBadge') &&
+        optBool(data, 'minorAccount') &&
+        optInt(data, 'profileCompleteness', 0, 100) &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidRecruiterProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+        data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+        data.state is string && data.state.size() >= 1 && data.state.size() <= 80 &&
+        optString(data, 'website', 200) &&
+        optString(data, 'about', 600) &&
+        optBool(data, 'verifiedBadge') &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidCastingCall(data) {
+      return data.recruiterId is string && data.recruiterId.size() <= 128 &&
+        data.projectName is string && data.projectName.size() >= 2 && data.projectName.size() <= 140 &&
+        data.productionCompany is string && data.productionCompany.size() >= 2 && data.productionCompany.size() <= 120 &&
+        data.roleName is string && data.roleName.size() >= 2 && data.roleName.size() <= 100 &&
+        data.roleDescription is string && data.roleDescription.size() >= 5 && data.roleDescription.size() <= 1500 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+        optStringList(data, 'requiredSkills', 15) &&
+        optString(data, 'ageRange', 40) &&
+        optString(data, 'genderRequirement', 40) &&
+        optStringList(data, 'languages', 10) &&
+        data.locationCity is string && data.locationCity.size() >= 1 && data.locationCity.size() <= 80 &&
+        data.locationState is string && data.locationState.size() >= 1 && data.locationState.size() <= 80 &&
+        optString(data, 'compensationText', 100) &&
+        data.paidType in ['PAID', 'UNPAID', 'REVENUE_SHARE'] &&
+        optString(data, 'experienceLevel', 60) &&
+        data.auditionType in ['SELF_TAPE', 'IN_PERSON', 'ONLINE_LIVE'] &&
+        optString(data, 'deadlineText', 60) &&
+        optString(data, 'shootingSchedule', 160) &&
+        optString(data, 'contactInstructions', 300) &&
+        optString(data, 'scriptSnippet', 1000) &&
+        optBool(data, 'fresherFriendly') &&
+        optBool(data, 'recruiterVerified') &&
+        data.status in ['OPEN', 'CLOSED', 'PENDING_REVIEW', 'REMOVED'] &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidApplication(data) {
+      return data.castingCallId is string && isValidId(data.castingCallId) &&
+        data.projectName is string && data.projectName.size() >= 1 && data.projectName.size() <= 140 &&
+        data.roleName is string && data.roleName.size() >= 1 && data.roleName.size() <= 100 &&
+        data.applicantId is string && data.applicantId.size() <= 128 &&
+        data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 100 &&
+        optString(data, 'applicantCastivoId', 32) &&
+        data.recruiterId is string && data.recruiterId.size() <= 128 &&
+        optString(data, 'auditionNote', 600) &&
+        optString(data, 'auditionLink', 300) &&
+        data.status in ['SUBMITTED', 'UNDER_REVIEW', 'SHORTLISTED', 'AUDITION_INVITED', 'SELECTED', 'REJECTED', 'WITHDRAWN'] &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidAudition(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+        optString(data, 'castingCallId', 128) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        optString(data, 'scriptTitle', 120) &&
+        optString(data, 'dialogueText', 1500) &&
+        optString(data, 'videoLabel', 160) &&
+        optString(data, 'privateLink', 300) &&
+        optString(data, 'description', 500) &&
+        optString(data, 'feedback', 500) &&
+        data.status in ['SUBMITTED', 'REVIEWED'] &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidTalentPost(data) {
+      return data.authorId is string && data.authorId.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        optString(data, 'authorCategory', 60) &&
+        data.postType in ['REEL', 'MONOLOGUE', 'PHOTOSHOOT', 'DANCE', 'BTS'] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        optString(data, 'caption', 600) &&
+        optString(data, 'mediaLabel', 160) &&
+        data.likeCount is int && data.likeCount >= 0 && data.likeCount <= 1000000 &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidConversation(data) {
+      return data.participantIds is list && data.participantIds.size() == 2 &&
+        data.participantIds[0] is string && data.participantIds[1] is string &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.lastMessage is string && data.lastMessage.size() <= 500 &&
+        data.lastSenderId is string && data.lastSenderId.size() <= 128 &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidChatMessage(data) {
+      return data.participantIds is list && data.participantIds.size() == 2 &&
+        data.participantIds[0] is string && data.participantIds[1] is string &&
+        data.senderId is string && data.senderId.size() <= 128 &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+        data.messageType in ['TEXT', 'PORTFOLIO', 'AUDITION_INVITE', 'BOOKING'] &&
+        isTimestampValid(data.createdAt);
+    }
+
+    function isValidBookingRequest(data) {
+      return data.clientId is string && data.clientId.size() <= 128 &&
+        data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 100 &&
+        data.providerName is string && data.providerName.size() >= 2 && data.providerName.size() <= 120 &&
+        data.serviceCategory is string && data.serviceCategory.size() >= 2 && data.serviceCategory.size() <= 80 &&
+        data.packageName is string && data.packageName.size() >= 2 && data.packageName.size() <= 120 &&
+        data.priceInr is int && data.priceInr >= 0 && data.priceInr <= 5000000 &&
+        optString(data, 'city', 80) &&
+        optString(data, 'preferredDate', 60) &&
+        optString(data, 'notes', 500) &&
+        data.status in ['REQUESTED', 'CONFIRMED', 'CANCELLED'] &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidEnrollment(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+        data.courseId is string && data.courseId.size() >= 2 && data.courseId.size() <= 64 &&
+        data.courseName is string && data.courseName.size() >= 2 && data.courseName.size() <= 120 &&
+        data.feeInr is int && data.feeInr == 50 &&
+        data.status in ['PENDING_PAYMENT', 'ACTIVE', 'EXPIRED'] &&
+        optString(data, 'paymentOrderRef', 120) &&
+        optStringList(data, 'completedLessons', 30) &&
+        optInt(data, 'attendanceCount', 0, 50) &&
+        optString(data, 'certificateId', 64) &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidVerificationRequest(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+        data.requestedType in ['ARTIST', 'CASTING_DIRECTOR', 'PRODUCTION_HOUSE', 'AGENCY', 'PHOTOGRAPHER', 'TRAINER'] &&
+        optString(data, 'organizationName', 120) &&
+        optString(data, 'documentReference', 200) &&
+        optString(data, 'notes', 500) &&
+        data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidSafetyReport(data) {
+      return data.reporterId is string && data.reporterId.size() <= 128 &&
+        data.targetType is string && data.targetType.size() >= 2 && data.targetType.size() <= 60 &&
+        optString(data, 'targetId', 128) &&
+        data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 120 &&
+        optString(data, 'details', 800) &&
+        data.status in ['OPEN', 'REVIEWED', 'RESOLVED'] &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidBookmark(data) {
+      return data.castingCallId is string && isValidId(data.castingCallId) &&
+        data.projectName is string && data.projectName.size() >= 1 && data.projectName.size() <= 140 &&
+        data.roleName is string && data.roleName.size() >= 1 && data.roleName.size() <= 100 &&
+        optString(data, 'locationCity', 80) &&
+        isTimestampValid(data.createdAt);
+    }
+
+    // ─── Admins (read-only by self; client writes denied) ───
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list, create, update, delete: if false;
+    }
+
+    // ─── Private User Accounts (strict PII isolation) ───
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().role in ['TALENT', 'RECRUITER'] &&
+        (!('membershipTier' in incoming()) || incoming().membershipTier == 'FREE') &&
+        (!('accountStatus' in incoming()) || incoming().accountStatus == 'ACTIVE') &&
+        incoming().keys().hasAll(['userId', 'castivoId', 'fullName', 'role', 'preferredLanguage', 'onboardingComplete', 'termsAccepted', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'castivoId', 'fullName', 'email', 'phone', 'role', 'preferredLanguage', 'state', 'district', 'city', 'onboardingComplete', 'termsAccepted', 'minorAccount', 'guardianConsent', 'membershipTier', 'accountStatus', 'createdAt', 'updatedAt']) &&
+        isValidUserAccount(incoming());
+
+      allow update: if isValidId(userId) && isValidUserAccount(incoming()) && (
+        isAdmin() ||
+        (
+          isOwner(userId) &&
+          incoming().userId == existing().userId &&
+          incoming().castivoId == existing().castivoId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().role in ['TALENT', 'RECRUITER'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'role', 'preferredLanguage', 'state', 'district', 'city', 'onboardingComplete', 'termsAccepted', 'minorAccount', 'guardianConsent', 'accountStatus', 'updatedAt'])
+        )
+      );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // ─── Publicly Discoverable Artist Portfolios (No raw email/phone PII) ───
+    match /artistProfiles/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (existing().publicProfile == true || isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().publicProfile == true || existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().userId == request.auth.uid &&
+        (!('verifiedBadge' in incoming()) || incoming().verifiedBadge == false) &&
+        incoming().keys().hasAll(['userId', 'castivoId', 'displayName', 'category', 'city', 'state', 'publicProfile', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'castivoId', 'displayName', 'headline', 'category', 'ageRange', 'heightCm', 'gender', 'city', 'state', 'languages', 'experienceYears', 'skills', 'specialTalents', 'availability', 'preferredLocations', 'previousProjects', 'education', 'bio', 'introVideoLink', 'publicProfile', 'hideSensitiveInfo', 'verifiedBadge', 'minorAccount', 'profileCompleteness', 'createdAt', 'updatedAt']) &&
+        isValidArtistProfile(incoming());
+
+      allow update: if isValidId(userId) && isValidArtistProfile(incoming()) && (
+        isAdmin() ||
+        (
+          isOwner(userId) &&
+          incoming().userId == existing().userId &&
+          incoming().castivoId == existing().castivoId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'headline', 'category', 'ageRange', 'heightCm', 'gender', 'city', 'state', 'languages', 'experienceYears', 'skills', 'specialTalents', 'availability', 'preferredLocations', 'previousProjects', 'education', 'bio', 'introVideoLink', 'publicProfile', 'hideSensitiveInfo', 'minorAccount', 'profileCompleteness', 'updatedAt'])
+        )
+      );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // ─── Discoverable Recruiter Profiles ───
+    match /recruiterProfiles/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin() || existing().verifiedBadge == true);
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().userId == request.auth.uid &&
+        (!('verifiedBadge' in incoming()) || incoming().verifiedBadge == false) &&
+        incoming().keys().hasAll(['userId', 'companyName', 'category', 'city', 'state', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'companyName', 'category', 'city', 'state', 'website', 'about', 'verifiedBadge', 'createdAt', 'updatedAt']) &&
+        isValidRecruiterProfile(incoming());
+
+      allow update: if isValidId(userId) && isValidRecruiterProfile(incoming()) && (
+        isAdmin() ||
+        (
+          isOwner(userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['companyName', 'category', 'city', 'state', 'website', 'about', 'updatedAt'])
+        )
+      );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // ─── Casting Calls Marketplace ───
+    match /castingCalls/{callId} {
+      allow get: if isValidId(callId) && isSignedIn() && (existing().status == 'OPEN' || existing().recruiterId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().status == 'OPEN' || existing().recruiterId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(callId) &&
+        isSignedIn() &&
+        incoming().recruiterId == request.auth.uid &&
+        (!('recruiterVerified' in incoming()) || incoming().recruiterVerified == false) &&
+        incoming().status in ['OPEN', 'PENDING_REVIEW'] &&
+        incoming().keys().hasAll(['recruiterId', 'projectName', 'productionCompany', 'roleName', 'roleDescription', 'category', 'locationCity', 'locationState', 'paidType', 'auditionType', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['recruiterId', 'projectName', 'productionCompany', 'roleName', 'roleDescription', 'category', 'requiredSkills', 'ageRange', 'genderRequirement', 'languages', 'locationCity', 'locationState', 'compensationText', 'paidType', 'experienceLevel', 'auditionType', 'deadlineText', 'shootingSchedule', 'contactInstructions', 'scriptSnippet', 'fresherFriendly', 'recruiterVerified', 'status', 'createdAt', 'updatedAt']) &&
+        isValidCastingCall(incoming());
+
+      allow update: if isValidId(callId) && isValidCastingCall(incoming()) && (
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          existing().recruiterId == request.auth.uid &&
+          incoming().recruiterId == existing().recruiterId &&
+          incoming().createdAt == existing().createdAt &&
+          existing().status != 'REMOVED' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['projectName', 'productionCompany', 'roleName', 'roleDescription', 'category', 'requiredSkills', 'ageRange', 'genderRequirement', 'languages', 'locationCity', 'locationState', 'compensationText', 'paidType', 'experienceLevel', 'auditionType', 'deadlineText', 'shootingSchedule', 'contactInstructions', 'scriptSnippet', 'fresherFriendly', 'status', 'updatedAt'])
+        )
+      );
+
+      allow delete: if isValidId(callId) && (isAdmin() || (isSignedIn() && existing().recruiterId == request.auth.uid));
+    }
+
+    // ─── One-Click Audition Applications ───
+    match /applications/{appId} {
+      allow get: if isValidId(appId) && isSignedIn() && (existing().applicantId == request.auth.uid || existing().recruiterId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().applicantId == request.auth.uid || existing().recruiterId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(appId) &&
+        isSignedIn() &&
+        incoming().applicantId == request.auth.uid &&
+        incoming().status == 'SUBMITTED' &&
+        incoming().keys().hasAll(['castingCallId', 'projectName', 'roleName', 'applicantId', 'applicantName', 'recruiterId', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['castingCallId', 'projectName', 'roleName', 'applicantId', 'applicantName', 'applicantCastivoId', 'recruiterId', 'auditionNote', 'auditionLink', 'status', 'createdAt', 'updatedAt']) &&
+        isValidApplication(incoming()) &&
+        exists(/databases/$(database)/documents/castingCalls/$(incoming().castingCallId)) &&
+        get(/databases/$(database)/documents/castingCalls/$(incoming().castingCallId)).data.recruiterId == incoming().recruiterId;
+
+      allow update: if isValidId(appId) && isValidApplication(incoming()) && (
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          existing().applicantId == request.auth.uid &&
+          incoming().applicantId == existing().applicantId &&
+          incoming().recruiterId == existing().recruiterId &&
+          incoming().castingCallId == existing().castingCallId &&
+          incoming().createdAt == existing().createdAt &&
+          existing().status != 'WITHDRAWN' &&
+          incoming().status == 'WITHDRAWN' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        ) ||
+        (
+          isSignedIn() &&
+          existing().recruiterId == request.auth.uid &&
+          incoming().applicantId == existing().applicantId &&
+          incoming().recruiterId == existing().recruiterId &&
+          incoming().castingCallId == existing().castingCallId &&
+          incoming().createdAt == existing().createdAt &&
+          existing().status != 'WITHDRAWN' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        )
+      );
+
+      allow delete: if isValidId(appId) && isAdmin();
+    }
+
+    // ─── Private Audition Room Records ───
+    match /auditions/{auditionId} {
+      allow get: if isValidId(auditionId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(auditionId) &&
+        isSignedIn() &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'SUBMITTED' &&
+        incoming().keys().hasAll(['userId', 'title', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'castingCallId', 'title', 'scriptTitle', 'dialogueText', 'videoLabel', 'privateLink', 'description', 'feedback', 'status', 'createdAt', 'updatedAt']) &&
+        isValidAudition(incoming());
+
+      allow update: if isValidId(auditionId) && isValidAudition(incoming()) && (
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'scriptTitle', 'dialogueText', 'videoLabel', 'privateLink', 'description', 'updatedAt'])
+        )
+      );
+
+      allow delete: if isValidId(auditionId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+    }
+
+    // ─── Talent Discovery Feed ───
+    match /talentPosts/{postId} {
+      allow get: if isValidId(postId) && isSignedIn();
+      allow list: if isSignedIn() && existing().likeCount >= 0;
+
+      allow create: if isValidId(postId) &&
+        isSignedIn() &&
+        incoming().authorId == request.auth.uid &&
+        incoming().likeCount == 0 &&
+        incoming().keys().hasAll(['authorId', 'authorName', 'postType', 'title', 'likeCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['authorId', 'authorName', 'authorCategory', 'postType', 'title', 'caption', 'mediaLabel', 'likeCount', 'createdAt', 'updatedAt']) &&
+        isValidTalentPost(incoming());
+
+      allow update: if isValidId(postId) && isValidTalentPost(incoming()) && (
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['likeCount', 'updatedAt']) &&
+          incoming().likeCount == existing().likeCount + 1
+        ) ||
+        (
+          isSignedIn() &&
+          existing().authorId == request.auth.uid &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'mediaLabel', 'updatedAt'])
+        )
+      );
+
+      allow delete: if isValidId(postId) && (isAdmin() || (isSignedIn() && existing().authorId == request.auth.uid));
+    }
+
+    // ─── Direct Conversations & Messages ───
+    match /conversations/{conversationId} {
+      allow get: if isValidId(conversationId) && isSignedIn() && (request.auth.uid in existing().participantIds || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid in existing().participantIds || isAdmin());
+
+      allow create: if isValidId(conversationId) &&
+        isSignedIn() &&
+        request.auth.uid in incoming().participantIds &&
+        incoming().lastSenderId == request.auth.uid &&
+        incoming().keys().hasAll(['participantIds', 'title', 'lastMessage', 'lastSenderId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['participantIds', 'title', 'lastMessage', 'lastSenderId', 'createdAt', 'updatedAt']) &&
+        isValidConversation(incoming());
+
+      allow update: if isValidId(conversationId) && isValidConversation(incoming()) && (
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          request.auth.uid in existing().participantIds &&
+          incoming().participantIds == existing().participantIds &&
+          incoming().lastSenderId == request.auth.uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'lastSenderId', 'updatedAt'])
+        )
+      );
+
+      allow delete: if isValidId(conversationId) && isAdmin();
+
+      match /messages/{messageId} {
+        allow get: if isValidId(conversationId) && isValidId(messageId) && isSignedIn() && (request.auth.uid in existing().participantIds || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid in existing().participantIds || isAdmin());
+
+        allow create: if isValidId(conversationId) && isValidId(messageId) &&
+          isSignedIn() &&
+          request.auth.uid in incoming().participantIds &&
+          incoming().senderId == request.auth.uid &&
+          incoming().keys().hasAll(['participantIds', 'senderId', 'senderName', 'text', 'messageType', 'createdAt']) &&
+          incoming().keys().hasOnly(['participantIds', 'senderId', 'senderName', 'text', 'messageType', 'createdAt']) &&
+          isValidChatMessage(incoming());
+
+        allow update, delete: if false;
+      }
+    }
+
+    // ─── Photoshoot Marketplace Bookings ───
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isSignedIn() && (existing().clientId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().clientId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(bookingId) &&
+        isSignedIn() &&
+        incoming().clientId == request.auth.uid &&
+        incoming().status == 'REQUESTED' &&
+        incoming().keys().hasAll(['clientId', 'clientName', 'providerName', 'serviceCategory', 'packageName', 'priceInr', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['clientId', 'clientName', 'providerName', 'serviceCategory', 'packageName', 'priceInr', 'city', 'preferredDate', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+        isValidBookingRequest(incoming());
+
+      allow update: if isValidId(bookingId) && isValidBookingRequest(incoming()) && (
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          existing().clientId == request.auth.uid &&
+          incoming().clientId == existing().clientId &&
+          incoming().createdAt == existing().createdAt &&
+          existing().status == 'REQUESTED' &&
+          incoming().status == 'CANCELLED' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        )
+      );
+
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // ─── Acting Academy Enrollments (Payment verified server/admin-side only!) ───
+    match /enrollments/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PENDING_PAYMENT' &&
+        incoming().keys().hasAll(['userId', 'courseId', 'courseName', 'feeInr', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'courseId', 'courseName', 'feeInr', 'status', 'paymentOrderRef', 'completedLessons', 'attendanceCount', 'certificateId', 'createdAt', 'updatedAt']) &&
+        isValidEnrollment(incoming());
+
+      allow update: if isValidId(userId) && isValidEnrollment(incoming()) && (
+        isAdmin() ||
+        (
+          isOwner(userId) &&
+          incoming().userId == existing().userId &&
+          incoming().courseId == existing().courseId &&
+          incoming().feeInr == existing().feeInr &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().status == existing().status &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['paymentOrderRef', 'updatedAt'])
+        )
+      );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // ─── Verification & Trainer Approval Requests ───
+    match /verificationRequests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(requestId) &&
+        isSignedIn() &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        incoming().keys().hasAll(['userId', 'userName', 'requestedType', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'userName', 'requestedType', 'organizationName', 'documentReference', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+        isValidVerificationRequest(incoming());
+
+      allow update: if isValidId(requestId) && isValidVerificationRequest(incoming()) && isAdmin();
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // ─── Safety Center Reports ───
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (existing().reporterId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().reporterId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(reportId) &&
+        isSignedIn() &&
+        incoming().reporterId == request.auth.uid &&
+        incoming().status == 'OPEN' &&
+        incoming().keys().hasAll(['reporterId', 'targetType', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['reporterId', 'targetType', 'targetId', 'reason', 'details', 'status', 'createdAt', 'updatedAt']) &&
+        isValidSafetyReport(incoming());
+
+      allow update: if isValidId(reportId) && isValidSafetyReport(incoming()) && isAdmin();
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // ─── User Bookmarked Casting Calls ───
+    match /bookmarks/{userId}/items/{castingCallId} {
+      allow get: if isValidId(userId) && isValidId(castingCallId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isValidId(userId) && isValidId(castingCallId) &&
+        isOwner(userId) &&
+        incoming().castingCallId == castingCallId &&
+        incoming().keys().hasAll(['castingCallId', 'projectName', 'roleName', 'createdAt']) &&
+        incoming().keys().hasOnly(['castingCallId', 'projectName', 'roleName', 'locationCity', 'createdAt']) &&
+        isValidBookmark(incoming());
+
+      allow update: if false;
+      allow delete: if isValidId(userId) && isValidId(castingCallId) && isOwner(userId);
+    }
+  }
+}

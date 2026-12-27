@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-castivo-35fe7f8e-9078-4ea4-8b5c-f521f7a8defe</string>
+    <string name="recaptcha_site_key" translatable="false">6LfVB1IuAAAAAFpg7dRPeB-rGZ0LxYWPpAkhXCAh</string>
+</resources>

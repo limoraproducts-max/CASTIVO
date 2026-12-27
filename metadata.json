@@ -1,0 +1,6 @@
+{
+  "name": "Castivo",
+  "description": "India's Talent & Casting Platform for actors, models, recruiters, trainers, casting calls, audition rooms, acting academy, and AI talent matching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

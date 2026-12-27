@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CASTIVO — India's Talent &amp; Casting Platform</title>
+  <meta name="description" content="Your Talent. Your Stage. Your Opportunity. Verified casting calls, artist portfolios, audition room, photoshoot bookings, and ₹50 Acting Academy across India." />
+
+  <!-- PWA & Android Chrome Branding -->
+  <meta name="theme-color" content="#080808" />
+  <meta name="background-color" content="#080808" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CASTIVO" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- Icons & Manifest -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/icons/favicon-64.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+
+  <!-- Social Share Preview -->
+  <meta property="og:title" content="CASTIVO — India's Talent &amp; Casting Platform" />
+  <meta property="og:description" content="Your Talent. Your Stage. Your Opportunity. Open directly in your browser or install to your home screen." />
+  <meta property="og:image" content="./assets/icons/icon-512.png" />
+  <meta property="og:type" content="website" />
+
+  <!-- Luxury Editorial Fonts matching Android App -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-root">
+    <div class="boot-screen">
+      <img src="./assets/castivo-logo.png" alt="CASTIVO" class="boot-logo" />
+      <p class="boot-tagline">YOUR TALENT. YOUR STAGE. YOUR OPPORTUNITY.</p>
+      <div class="gold-spinner" aria-label="Loading Castivo"></div>
+    </div>
+  </div>
+
+  <!-- Install-to-Home-Screen Banner (shown when browser supports PWA install) -->
+  <div id="install-banner" class="install-banner hidden" role="dialog" aria-label="Install CASTIVO App">
+    <img src="./assets/icons/icon-192.png" alt="" class="install-icon" />
+    <div class="install-copy">
+      <strong>Install CASTIVO</strong>
+      <span>Add to your home screen for fast app launch</span>
+    </div>
+    <button id="install-btn" class="btn btn-gold btn-sm" type="button">Install</button>
+    <button id="install-dismiss" class="icon-btn" type="button" aria-label="Dismiss install banner">✕</button>
+  </div>
+
+  <!-- Offline Status Pill -->
+  <div id="offline-pill" class="offline-pill hidden" role="status" aria-live="polite">
+    You are offline — showing cached Castivo shell
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

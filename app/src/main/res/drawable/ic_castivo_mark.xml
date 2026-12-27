@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Minimal golden C arc -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M71,29 A29,29 0 1,0 71,67"
+        android:strokeColor="#D4AF57"
+        android:strokeLineCap="round"
+        android:strokeWidth="10" />
+    <!-- Subtle inner champagne highlight arc -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M65,33 A21,21 0 1,0 65,63"
+        android:strokeColor="#E8D19A"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.5" />
+    <!-- Minimal film-strip perforations along spine -->
+    <path
+        android:fillColor="#080808"
+        android:pathData="M16.5,39 h5 v5 h-5 z M16.5,52 h5 v5 h-5 z" />
+    <!-- Minimal 4-point stage spotlight star -->
+    <path
+        android:fillColor="#E8D19A"
+        android:pathData="M77,15 L79.2,21.2 L85.5,23.5 L79.2,25.8 L77,32 L74.8,25.8 L68.5,23.5 L74.8,21.2 Z" />
+</vector>

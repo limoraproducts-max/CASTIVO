@@ -1,0 +1,303 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account record including role, language, Indian location, and onboarding status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "castivoId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["TALENT", "RECRUITER", "TRAINER", "ADMIN"] },
+        "preferredLanguage": { "type": "string", "enum": ["EN", "HI", "BN"] },
+        "state": { "type": "string" },
+        "district": { "type": "string" },
+        "city": { "type": "string" },
+        "onboardingComplete": { "type": "boolean" },
+        "termsAccepted": { "type": "boolean" },
+        "minorAccount": { "type": "boolean" },
+        "guardianConsent": { "type": "boolean" },
+        "membershipTier": { "type": "string", "enum": ["FREE", "ARTIST_PREMIUM", "RECRUITER_PREMIUM"] },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "DELETION_REQUESTED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "castivoId", "fullName", "role", "preferredLanguage", "onboardingComplete", "termsAccepted", "createdAt", "updatedAt"]
+    },
+    "ArtistProfile": {
+      "title": "ArtistProfile",
+      "description": "Publicly discoverable talent portfolio without private email or phone PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "castivoId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "headline": { "type": "string" },
+        "category": { "type": "string" },
+        "ageRange": { "type": "string" },
+        "heightCm": { "type": "integer" },
+        "gender": { "type": "string" },
+        "city": { "type": "string" },
+        "state": { "type": "string" },
+        "languages": { "type": "array" },
+        "experienceYears": { "type": "integer" },
+        "skills": { "type": "array" },
+        "specialTalents": { "type": "string" },
+        "availability": { "type": "string" },
+        "preferredLocations": { "type": "string" },
+        "previousProjects": { "type": "string" },
+        "education": { "type": "string" },
+        "bio": { "type": "string" },
+        "introVideoLink": { "type": "string" },
+        "publicProfile": { "type": "boolean" },
+        "hideSensitiveInfo": { "type": "boolean" },
+        "verifiedBadge": { "type": "boolean" },
+        "minorAccount": { "type": "boolean" },
+        "profileCompleteness": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "castivoId", "displayName", "category", "city", "state", "publicProfile", "createdAt", "updatedAt"]
+    },
+    "RecruiterProfile": {
+      "title": "RecruiterProfile",
+      "description": "Public recruiter/production house profile without raw PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "companyName": { "type": "string" },
+        "category": { "type": "string" },
+        "city": { "type": "string" },
+        "state": { "type": "string" },
+        "website": { "type": "string" },
+        "about": { "type": "string" },
+        "verifiedBadge": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "companyName", "category", "city", "state", "createdAt", "updatedAt"]
+    },
+    "CastingCall": {
+      "title": "CastingCall",
+      "description": "Verified casting call or entertainment job listing published by a recruiter.",
+      "type": "object",
+      "properties": {
+        "recruiterId": { "type": "string" },
+        "projectName": { "type": "string" },
+        "productionCompany": { "type": "string" },
+        "roleName": { "type": "string" },
+        "roleDescription": { "type": "string" },
+        "category": { "type": "string" },
+        "requiredSkills": { "type": "array" },
+        "ageRange": { "type": "string" },
+        "genderRequirement": { "type": "string" },
+        "languages": { "type": "array" },
+        "locationCity": { "type": "string" },
+        "locationState": { "type": "string" },
+        "compensationText": { "type": "string" },
+        "paidType": { "type": "string", "enum": ["PAID", "UNPAID", "REVENUE_SHARE"] },
+        "experienceLevel": { "type": "string" },
+        "auditionType": { "type": "string", "enum": ["SELF_TAPE", "IN_PERSON", "ONLINE_LIVE"] },
+        "deadlineText": { "type": "string" },
+        "shootingSchedule": { "type": "string" },
+        "contactInstructions": { "type": "string" },
+        "scriptSnippet": { "type": "string" },
+        "fresherFriendly": { "type": "boolean" },
+        "recruiterVerified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED", "PENDING_REVIEW", "REMOVED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recruiterId", "projectName", "productionCompany", "roleName", "roleDescription", "category", "locationCity", "locationState", "paidType", "auditionType", "status", "createdAt", "updatedAt"]
+    },
+    "Application": {
+      "title": "Application",
+      "description": "One-click audition application submitted by an artist to a casting call.",
+      "type": "object",
+      "properties": {
+        "castingCallId": { "type": "string" },
+        "projectName": { "type": "string" },
+        "roleName": { "type": "string" },
+        "applicantId": { "type": "string" },
+        "applicantName": { "type": "string" },
+        "applicantCastivoId": { "type": "string" },
+        "recruiterId": { "type": "string" },
+        "auditionNote": { "type": "string" },
+        "auditionLink": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUBMITTED", "UNDER_REVIEW", "SHORTLISTED", "AUDITION_INVITED", "SELECTED", "REJECTED", "WITHDRAWN"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["castingCallId", "projectName", "roleName", "applicantId", "applicantName", "recruiterId", "status", "createdAt", "updatedAt"]
+    },
+    "Audition": {
+      "title": "Audition",
+      "description": "Private self-tape audition record belonging to an artist.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "castingCallId": { "type": "string" },
+        "title": { "type": "string" },
+        "scriptTitle": { "type": "string" },
+        "dialogueText": { "type": "string" },
+        "videoLabel": { "type": "string" },
+        "privateLink": { "type": "string" },
+        "description": { "type": "string" },
+        "feedback": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUBMITTED", "REVIEWED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "status", "createdAt", "updatedAt"]
+    },
+    "TalentPost": {
+      "title": "TalentPost",
+      "description": "Talent discovery feed post (acting reels, monologues, photoshoots, dance, BTS).",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorCategory": { "type": "string" },
+        "postType": { "type": "string", "enum": ["REEL", "MONOLOGUE", "PHOTOSHOOT", "DANCE", "BTS"] },
+        "title": { "type": "string" },
+        "caption": { "type": "string" },
+        "mediaLabel": { "type": "string" },
+        "likeCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "postType", "title", "likeCount", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Direct messaging thread between two Castivo users.",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array" },
+        "title": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantIds", "title", "lastMessage", "lastSenderId", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a direct conversation with denormalized participantIds.",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "messageType": { "type": "string", "enum": ["TEXT", "PORTFOLIO", "AUDITION_INVITE", "BOOKING"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantIds", "senderId", "senderName", "text", "messageType", "createdAt"]
+    },
+    "BookingRequest": {
+      "title": "BookingRequest",
+      "description": "Photoshoot or studio marketplace booking inquiry.",
+      "type": "object",
+      "properties": {
+        "clientId": { "type": "string" },
+        "clientName": { "type": "string" },
+        "providerName": { "type": "string" },
+        "serviceCategory": { "type": "string" },
+        "packageName": { "type": "string" },
+        "priceInr": { "type": "integer" },
+        "city": { "type": "string" },
+        "preferredDate": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["REQUESTED", "CONFIRMED", "CANCELLED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clientId", "clientName", "providerName", "serviceCategory", "packageName", "priceInr", "status", "createdAt", "updatedAt"]
+    },
+    "AcademyEnrollment": {
+      "title": "AcademyEnrollment",
+      "description": "Castivo Acting Academy ₹50 / 30-day enrollment request and server-verified status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "courseName": { "type": "string" },
+        "feeInr": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING_PAYMENT", "ACTIVE", "EXPIRED"] },
+        "paymentOrderRef": { "type": "string" },
+        "completedLessons": { "type": "array" },
+        "attendanceCount": { "type": "integer" },
+        "certificateId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "courseId", "courseName", "feeInr", "status", "createdAt", "updatedAt"]
+    },
+    "VerificationRequest": {
+      "title": "VerificationRequest",
+      "description": "Identity, business, or trainer approval request reviewed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "requestedType": { "type": "string", "enum": ["ARTIST", "CASTING_DIRECTOR", "PRODUCTION_HOUSE", "AGENCY", "PHOTOGRAPHER", "TRAINER"] },
+        "organizationName": { "type": "string" },
+        "documentReference": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "requestedType", "status", "createdAt", "updatedAt"]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "Safety center report for fake castings, suspicious recruiters, or inappropriate content.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "REVIEWED", "RESOLVED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "targetType", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "BookmarkItem": {
+      "title": "BookmarkItem",
+      "description": "Saved casting call bookmark under a user's subcollection.",
+      "type": "object",
+      "properties": {
+        "castingCallId": { "type": "string" },
+        "projectName": { "type": "string" },
+        "roleName": { "type": "string" },
+        "locationCity": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["castingCallId", "projectName", "roleName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserAccount" }, "description": "Private user account records" },
+    "/artistProfiles/{userId}": { "schema": { "$ref": "#/entities/ArtistProfile" }, "description": "Discoverable artist portfolios" },
+    "/recruiterProfiles/{userId}": { "schema": { "$ref": "#/entities/RecruiterProfile" }, "description": "Discoverable recruiter profiles" },
+    "/castingCalls/{callId}": { "schema": { "$ref": "#/entities/CastingCall" }, "description": "Casting call marketplace" },
+    "/applications/{appId}": { "schema": { "$ref": "#/entities/Application" }, "description": "Audition applications" },
+    "/auditions/{auditionId}": { "schema": { "$ref": "#/entities/Audition" }, "description": "Private audition room records" },
+    "/talentPosts/{postId}": { "schema": { "$ref": "#/entities/TalentPost" }, "description": "Talent discovery feed" },
+    "/conversations/{conversationId}": { "schema": { "$ref": "#/entities/Conversation" }, "description": "Direct messaging threads" },
+    "/conversations/{conversationId}/messages/{messageId}": { "schema": { "$ref": "#/entities/ChatMessage" }, "description": "Direct messages" },
+    "/bookings/{bookingId}": { "schema": { "$ref": "#/entities/BookingRequest" }, "description": "Photoshoot booking inquiries" },
+    "/enrollments/{userId}": { "schema": { "$ref": "#/entities/AcademyEnrollment" }, "description": "Acting Academy enrollments" },
+    "/verificationRequests/{requestId}": { "schema": { "$ref": "#/entities/VerificationRequest" }, "description": "Verification and trainer requests" },
+    "/reports/{reportId}": { "schema": { "$ref": "#/entities/SafetyReport" }, "description": "Safety center reports" },
+    "/bookmarks/{userId}/items/{castingCallId}": { "schema": { "$ref": "#/entities/BookmarkItem" }, "description": "Bookmarked casting calls" }
+  }
+}

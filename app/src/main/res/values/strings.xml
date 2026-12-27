@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Castivo</string>
+    <string name="tagline">YOUR TALENT. YOUR STAGE. YOUR OPPORTUNITY.</string>
+    <string name="brand_subtitle">India\'s Talent &amp; Casting Platform</string>
+    <string name="hero_headline">Your Talent Deserves the Spotlight.</string>
+    <string name="action_find_casting">Find Casting</string>
+    <string name="action_explore_talent">Explore Talent</string>
+    <string name="action_join_academy">Join Acting Academy</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="academy_offer">ONLY ₹50 FOR 30 DAYS</string>
+    <string name="platform_disclaimer">Castivo connects talent and industry professionals. It does not guarantee employment, casting selection, or professional success.</string>
+    <string name="certificate_disclaimer">This certificate confirms completion of the 30-day Castivo Beginner Acting Course and is not a government or professional acting license.</string>
+</resources>
